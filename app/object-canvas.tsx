@@ -8,7 +8,8 @@ import type {
 } from "react";
 import { useEffect, useRef, useState } from "react";
 
-const MIN_ZOOM = 1;
+const MIN_ZOOM = .1;
+const DEFAULT_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 
 const objects = [
@@ -34,7 +35,7 @@ type ObjectStyle = CSSProperties & {
 
 export function ObjectCanvas() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(MIN_ZOOM);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [isDragging, setIsDragging] = useState(false);
   const [minimumFeedback, setMinimumFeedback] = useState(false);
   const drag = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 });
@@ -76,8 +77,8 @@ export function ObjectCanvas() {
 
   const resetView = () => {
     updatePan({ x: 0, y: 0 });
-    zoomRef.current = MIN_ZOOM;
-    setZoom(MIN_ZOOM);
+    zoomRef.current = DEFAULT_ZOOM;
+    setZoom(DEFAULT_ZOOM);
   };
 
   const startDragging = (event: ReactPointerEvent<HTMLElement>) => {
