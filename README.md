@@ -1,8 +1,6 @@
-# vinext-starter
+# Materialism
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+A living spatial index of designed objects, presented on a quiet white canvas.
 
 ## Prerequisites
 

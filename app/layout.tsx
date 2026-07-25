@@ -15,21 +15,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(origin),
     title: {
-      default: "Dot to Dot — Object Index",
-      template: "%s — Dot to Dot",
+      default: "Materialism",
+      template: "%s — Materialism",
     },
-    description: "A living spatial index of designed objects.",
+    description: "Materialism is a living spatial index of designed objects.",
     openGraph: {
-      title: "Dot to Dot — Object Index",
+      title: "Materialism",
       description: "A living spatial index of designed objects.",
       type: "website",
-      images: [{ url: `${origin}/og.png`, width: 1746, height: 914, alt: "Dot to Dot Object Index" }],
     },
     twitter: {
-      card: "summary_large_image",
-      title: "Dot to Dot — Object Index",
+      card: "summary",
+      title: "Materialism",
       description: "A living spatial index of designed objects.",
-      images: [`${origin}/og.png`],
     },
   };
 }
