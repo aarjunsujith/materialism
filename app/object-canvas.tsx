@@ -19,6 +19,7 @@ const objects = [
   { image: "/objects/moonswatch.png", alt: "White Omega and Swatch Moonphase wristwatch", x: -310, y: 25, size: 168, rotate: 2 },
   { image: "/objects/tp-7.png", alt: "Black Teenage Engineering TP-7 field recorder", x: 65, y: -35, size: 180, rotate: -1 },
   { image: "/objects/bunny-iem.png", alt: "Transparent Bunny in-ear monitor", x: 455, y: 75, size: 155, rotate: 2 },
+  { image: "/objects/ray-ban-meta.png", alt: "Transparent Ray-Ban Meta smart glasses", x: -465, y: 315, size: 260, rotate: -2 },
   { image: "/objects/action-camera.png", alt: "Black compact action camera", x: -35, y: 265, size: 178, rotate: 1 },
   { image: "/objects/headphones.png", alt: "Silver over-ear headphones", x: 355, y: 345, size: 205, rotate: -1 },
   { image: "/objects/3d-printer.png", alt: "Bambu Lab 3D printer with multicolor filament system", x: 585, y: -285, size: 215, rotate: 1 },
@@ -153,7 +154,7 @@ export function ObjectCanvas() {
   return (
     <main
       className={`object-canvas${isDragging ? " is-dragging" : ""}`}
-      aria-label="A pannable and zoomable collection of ten design objects"
+      aria-label="A pannable and zoomable collection of eleven design objects"
       tabIndex={0}
       onPointerDown={startDragging}
       onPointerMove={moveCanvas}

@@ -69,6 +69,7 @@ body {
 .object-tile:nth-child(8) { animation-delay: 420ms; }
 .object-tile:nth-child(9) { animation-delay: 480ms; }
 .object-tile:nth-child(10) { animation-delay: 540ms; }
+.object-tile:nth-child(11) { animation-delay: 600ms; }
 
 .object-tile:hover {
   z-index: 2;
