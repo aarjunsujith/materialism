@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { InfoWidget } from "./info-widget";
 
 const objects = [
   { image: "/objects/trail-shoe.png", alt: "Black technical trail running shoe", x: "0%", y: "0%" },
@@ -29,6 +30,7 @@ export default function Home() {
           );
         })}
       </div>
+      <InfoWidget />
     </main>
   );
 }
