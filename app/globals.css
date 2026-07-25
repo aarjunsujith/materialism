@@ -18,29 +18,45 @@ body {
 .object-canvas {
   position: relative;
   width: 100%;
-  min-height: 100svh;
+  height: 100svh;
   overflow: hidden;
   background: #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
 }
 
-.object-grid {
+.object-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.object-canvas:focus-visible::after {
+  content: "";
+  position: fixed;
+  inset: 8px;
+  border: 1px solid rgba(0, 0, 0, .18);
+  pointer-events: none;
+}
+
+.object-plane {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(920px, 82vw);
-  height: min(410px, 58vw);
-  transform: translate(-50%, -50%);
+  width: 1px;
+  height: 1px;
+  will-change: transform;
 }
 
 .object-tile {
   position: absolute;
-  top: var(--y);
-  left: var(--x);
-  width: min(205px, 18vw);
+  top: 0;
+  left: 0;
+  width: clamp(155px, 16vw, 215px);
   aspect-ratio: 1;
   margin: 0;
   background: #fff;
-  transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
+  transform: translate(-50%, -50%) translate(var(--x), var(--y));
   animation: arrive 700ms cubic-bezier(.16, 1, .3, 1) both;
 }
 
@@ -49,9 +65,12 @@ body {
 .object-tile:nth-child(4) { animation-delay: 180ms; }
 .object-tile:nth-child(5) { animation-delay: 240ms; }
 .object-tile:nth-child(6) { animation-delay: 300ms; }
+.object-tile:nth-child(7) { animation-delay: 360ms; }
+.object-tile:nth-child(8) { animation-delay: 420ms; }
+.object-tile:nth-child(9) { animation-delay: 480ms; }
 
 .object-tile:hover {
-  transform: translateY(-5px) scale(1.025);
+  z-index: 2;
 }
 
 .object-tile img {
@@ -59,6 +78,26 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+}
+
+.object-tile:hover img {
+  transform: translateY(-5px) scale(1.025);
+}
+
+.canvas-hint {
+  position: fixed;
+  left: 20px;
+  bottom: 18px;
+  z-index: 5;
+  margin: 0;
+  color: rgba(0, 0, 0, .32);
+  font-family: var(--font-special-gothic), Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .info-widget {
@@ -203,36 +242,13 @@ body {
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(.98);
+    transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) + 12px)) scale(.98);
   }
 }
 
 @media (max-width: 760px) {
-  .object-canvas {
-    min-height: 100svh;
-    overflow: auto;
-    display: grid;
-    place-items: center;
-    padding: 64px 24px;
-  }
-
-  .object-grid {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: min(430px, 100%);
-    height: auto;
-    transform: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(8px, 3vw, 18px);
-    align-items: center;
-  }
-
   .object-tile {
-    position: relative;
-    inset: auto;
-    width: 100%;
+    width: 150px;
   }
 
   .info-window {
@@ -250,6 +266,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .object-tile {
     animation: none;
+  }
+
+  .object-tile img {
     transition: none;
   }
 
