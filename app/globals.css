@@ -91,7 +91,7 @@ body {
 .canvas-hint {
   position: fixed;
   left: 20px;
-  bottom: 18px;
+  bottom: 52px;
   z-index: 5;
   margin: 0;
   color: rgba(0, 0, 0, .32);
@@ -100,6 +100,43 @@ body {
   letter-spacing: .08em;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+.zoom-readout {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 54px;
+  padding: 7px 10px;
+  border: 1px solid rgba(0, 0, 0, .09);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
+  color: rgba(0, 0, 0, .6);
+  font-family: var(--font-special-gothic), Arial, sans-serif;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+}
+
+.zoom-limit {
+  color: rgba(0, 0, 0, .34);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.zoom-readout.is-minimum {
+  animation: zoom-limit-feedback 360ms cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes zoom-limit-feedback {
+  50% { transform: scale(1.06); }
 }
 
 .info-widget {

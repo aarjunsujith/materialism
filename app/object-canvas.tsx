@@ -4,8 +4,12 @@ import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
+  WheelEvent as ReactWheelEvent,
 } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.5;
 
 const objects = [
   { image: "/objects/trail-shoe.png", alt: "Black technical trail running shoe", x: -470, y: -245, size: 215, rotate: -2 },
@@ -30,29 +34,83 @@ type ObjectStyle = CSSProperties & {
 
 export function ObjectCanvas() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(MIN_ZOOM);
   const [isDragging, setIsDragging] = useState(false);
+  const [minimumFeedback, setMinimumFeedback] = useState(false);
   const drag = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 });
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    };
+  }, []);
+
+  const updatePan = (nextPan: { x: number; y: number }) => {
+    panRef.current = nextPan;
+    setPan(nextPan);
+  };
+
+  const showMinimumFeedback = () => {
+    setMinimumFeedback(true);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => setMinimumFeedback(false), 900);
+  };
+
+  const zoomAroundPoint = (nextZoom: number, anchorX = 0, anchorY = 0) => {
+    const currentZoom = zoomRef.current;
+    const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoom));
+    const currentPan = panRef.current;
+    const worldX = (anchorX - currentPan.x) / currentZoom;
+    const worldY = (anchorY - currentPan.y) / currentZoom;
+
+    updatePan({
+      x: anchorX - worldX * clampedZoom,
+      y: anchorY - worldY * clampedZoom,
+    });
+    zoomRef.current = clampedZoom;
+    setZoom(clampedZoom);
+  };
+
+  const resetView = () => {
+    updatePan({ x: 0, y: 0 });
+    zoomRef.current = MIN_ZOOM;
+    setZoom(MIN_ZOOM);
+  };
 
   const startDragging = (event: ReactPointerEvent<HTMLElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       pointerX: event.clientX,
       pointerY: event.clientY,
-      panX: pan.x,
-      panY: pan.y,
+      panX: panRef.current.x,
+      panY: panRef.current.y,
     };
     setIsDragging(true);
   };
 
   const moveCanvas = (event: ReactPointerEvent<HTMLElement>) => {
     if (!isDragging) return;
-    setPan({
+    updatePan({
       x: drag.current.panX + event.clientX - drag.current.pointerX,
       y: drag.current.panY + event.clientY - drag.current.pointerY,
     });
   };
 
   const stopDragging = () => setIsDragging(false);
+
+  const zoomCanvas = (event: ReactWheelEvent<HTMLElement>) => {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const anchorX = event.clientX - rect.left - rect.width / 2;
+    const anchorY = event.clientY - rect.top - rect.height / 2;
+    const nextZoom = zoomRef.current * Math.exp(-event.deltaY * .0015);
+
+    if (nextZoom < MIN_ZOOM) showMinimumFeedback();
+    zoomAroundPoint(nextZoom, anchorX, anchorY);
+  };
 
   const moveWithKeyboard = (event: ReactKeyboardEvent<HTMLElement>) => {
     const distance = event.shiftKey ? 120 : 48;
@@ -65,31 +123,49 @@ export function ObjectCanvas() {
 
     if (event.key === "Home") {
       event.preventDefault();
-      setPan({ x: 0, y: 0 });
+      resetView();
+      return;
+    }
+
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomAroundPoint(zoomRef.current * 1.15);
+      return;
+    }
+
+    if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      const nextZoom = zoomRef.current / 1.15;
+      if (nextZoom < MIN_ZOOM) showMinimumFeedback();
+      zoomAroundPoint(nextZoom);
       return;
     }
 
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    setPan((current) => ({ x: current.x + move.x, y: current.y + move.y }));
+    updatePan({
+      x: panRef.current.x + move.x,
+      y: panRef.current.y + move.y,
+    });
   };
 
   return (
     <main
       className={`object-canvas${isDragging ? " is-dragging" : ""}`}
-      aria-label="A pannable collection of eleven design objects"
+      aria-label="A pannable and zoomable collection of eleven design objects"
       tabIndex={0}
       onPointerDown={startDragging}
       onPointerMove={moveCanvas}
       onPointerUp={stopDragging}
       onPointerCancel={stopDragging}
-      onDoubleClick={() => setPan({ x: 0, y: 0 })}
+      onWheel={zoomCanvas}
+      onDoubleClick={resetView}
       onKeyDown={moveWithKeyboard}
     >
       <div
         className="object-plane"
-        style={{ transform: `translate(-50%, -50%) translate3d(${pan.x}px, ${pan.y}px, 0)` }}
+        style={{ transform: `translate(-50%, -50%) translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
       >
         {objects.map((object, index) => {
           const style: ObjectStyle = {
@@ -111,7 +187,15 @@ export function ObjectCanvas() {
           );
         })}
       </div>
-      <p className="canvas-hint" aria-hidden="true">drag to explore</p>
+      <p className="canvas-hint" aria-hidden="true">drag to explore · scroll to zoom</p>
+      <div
+        className={`zoom-readout${minimumFeedback ? " is-minimum" : ""}`}
+        role="status"
+        aria-live="polite"
+      >
+        <span>{Math.round(zoom * 100)}%</span>
+        {minimumFeedback ? <span className="zoom-limit">minimum</span> : null}
+      </div>
     </main>
   );
 }
