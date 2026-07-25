@@ -46,10 +46,18 @@ export function InfoWidget() {
         aria-label={isOpen ? "Close information" : "Open information"}
         onClick={() => setIsOpen((open) => !open)}
       >
-        <img
-          src={isOpen ? "/ui/close-button.png" : "/ui/help-button.png"}
-          alt=""
-        />
+        <span className="info-toggle-art" aria-hidden="true">
+          <img
+            className="info-toggle-image info-toggle-help"
+            src="/ui/help-button.png"
+            alt=""
+          />
+          <img
+            className="info-toggle-image info-toggle-close"
+            src="/ui/close-button.png"
+            alt=""
+          />
+        </span>
       </button>
     </div>
   );
