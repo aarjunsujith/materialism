@@ -56,7 +56,7 @@ body {
   aspect-ratio: 1;
   margin: 0;
   background: #fff;
-  transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--rotate));
+  transform: translate(-50%, -50%) translate(var(--x), var(--y));
   animation: arrive 700ms cubic-bezier(.16, 1, .3, 1) both;
 }
 
@@ -89,30 +89,31 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: rotate(var(--rotate));
   transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
   pointer-events: none;
 }
 
 .object-tile:hover img {
-  transform: translateY(-5px) scale(1.025);
+  transform: rotate(var(--rotate)) translateY(-5px) scale(1.025);
 }
 
 .object-info {
   position: absolute;
   left: 50%;
   z-index: 5;
-  width: 128px;
-  min-height: 76px;
-  padding: 10px 11px 8px;
+  width: 172px;
+  min-height: 106px;
+  padding: 14px 15px 12px;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(255, 255, 255, .62);
-  border-radius: 10px;
-  background: rgba(238, 238, 238, .72);
+  border-radius: 13px;
+  background: rgba(246, 246, 246, .86);
   box-shadow:
     0 14px 36px rgba(0, 0, 0, .14),
     inset 0 1px 0 rgba(255, 255, 255, .82);
-  color: #111;
+  color: #080808;
   font-family: var(--font-special-gothic), Arial, sans-serif;
   opacity: 0;
   visibility: hidden;
@@ -126,20 +127,20 @@ body {
 }
 
 .object-info.is-above {
-  bottom: calc(100% + 10px);
-  transform: translate(-50%, 7px) rotate(calc(var(--rotate) * -1)) scale(.96);
+  bottom: calc(100% + 3px);
+  transform: translate(-50%, 7px) scale(.96);
 }
 
 .object-info.is-below {
-  top: calc(100% + 10px);
-  transform: translate(-50%, -7px) rotate(calc(var(--rotate) * -1)) scale(.96);
+  top: calc(100% + 3px);
+  transform: translate(-50%, -7px) scale(.96);
 }
 
 .object-tile:hover .object-info,
 .object-tile:focus-visible .object-info {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0) rotate(calc(var(--rotate) * -1)) scale(1);
+  transform: translate(-50%, 0) scale(1);
   transition:
     opacity 150ms ease,
     transform 220ms cubic-bezier(.2, .8, .2, 1),
@@ -150,22 +151,21 @@ body {
 .object-info-brand {
   display: block;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .object-info-name {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.12;
+  letter-spacing: -.015em;
 }
 
 .object-info-brand {
-  margin-top: 3px;
-  color: rgba(0, 0, 0, .58);
-  font-size: 8px;
-  line-height: 1.1;
+  margin-top: 5px;
+  color: rgba(0, 0, 0, .62);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.15;
   text-transform: uppercase;
 }
 
@@ -179,13 +179,13 @@ body {
 }
 
 .object-info-time strong {
-  font-size: 25px;
+  font-size: 34px;
   font-weight: 500;
-  letter-spacing: -.055em;
+  letter-spacing: -.045em;
 }
 
 .object-info-time span {
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -382,7 +382,7 @@ body {
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) + 12px)) rotate(var(--rotate)) scale(.98);
+    transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) + 12px)) scale(.98);
   }
 }
 
