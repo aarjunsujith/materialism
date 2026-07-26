@@ -76,7 +76,12 @@ body {
 .object-tile:nth-child(15) { animation-delay: 840ms; }
 
 .object-tile:hover {
-  z-index: 2;
+  z-index: 10;
+}
+
+.object-tile:focus-visible {
+  z-index: 10;
+  outline: none;
 }
 
 .object-tile img {
@@ -90,6 +95,98 @@ body {
 
 .object-tile:hover img {
   transform: translateY(-5px) scale(1.025);
+}
+
+.object-info {
+  position: absolute;
+  left: 50%;
+  z-index: 5;
+  width: 128px;
+  min-height: 76px;
+  padding: 10px 11px 8px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 10px;
+  background: rgba(238, 238, 238, .72);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, .14),
+    inset 0 1px 0 rgba(255, 255, 255, .82);
+  color: #111;
+  font-family: var(--font-special-gothic), Arial, sans-serif;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  transition:
+    opacity 150ms ease,
+    transform 220ms cubic-bezier(.2, .8, .2, 1),
+    visibility 150ms step-end;
+}
+
+.object-info.is-above {
+  bottom: calc(100% + 10px);
+  transform: translate(-50%, 7px) rotate(calc(var(--rotate) * -1)) scale(.96);
+}
+
+.object-info.is-below {
+  top: calc(100% + 10px);
+  transform: translate(-50%, -7px) rotate(calc(var(--rotate) * -1)) scale(.96);
+}
+
+.object-tile:hover .object-info,
+.object-tile:focus-visible .object-info {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) rotate(calc(var(--rotate) * -1)) scale(1);
+  transition:
+    opacity 150ms ease,
+    transform 220ms cubic-bezier(.2, .8, .2, 1),
+    visibility 0ms step-start;
+}
+
+.object-info-name,
+.object-info-brand {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.object-info-name {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.object-info-brand {
+  margin-top: 3px;
+  color: rgba(0, 0, 0, .58);
+  font-size: 8px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.object-info-time {
+  margin-top: auto;
+  align-self: flex-end;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1;
+}
+
+.object-info-time strong {
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -.055em;
+}
+
+.object-info-time span {
+  font-size: 8px;
+  font-weight: 700;
 }
 
 .canvas-hint {
