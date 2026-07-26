@@ -70,6 +70,10 @@ body {
 .object-tile:nth-child(9) { animation-delay: 480ms; }
 .object-tile:nth-child(10) { animation-delay: 540ms; }
 .object-tile:nth-child(11) { animation-delay: 600ms; }
+.object-tile:nth-child(12) { animation-delay: 660ms; }
+.object-tile:nth-child(13) { animation-delay: 720ms; }
+.object-tile:nth-child(14) { animation-delay: 780ms; }
+.object-tile:nth-child(15) { animation-delay: 840ms; }
 
 .object-tile:hover {
   z-index: 2;
