@@ -102,16 +102,16 @@ body {
   position: absolute;
   left: 50%;
   z-index: 5;
-  width: 172px;
-  min-height: 106px;
-  padding: 14px 15px 12px;
+  width: 182px;
+  min-height: 112px;
+  padding: 15px 16px 13px;
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(255, 255, 255, .62);
   border-radius: 13px;
   background: rgba(246, 246, 246, .86);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, .14),
+    0 5px 14px rgba(0, 0, 0, .065),
     inset 0 1px 0 rgba(255, 255, 255, .82);
   color: #080808;
   font-family: var(--font-special-gothic), Arial, sans-serif;
@@ -154,7 +154,7 @@ body {
 }
 
 .object-info-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -.015em;
@@ -163,7 +163,7 @@ body {
 .object-info-brand {
   margin-top: 5px;
   color: rgba(0, 0, 0, .62);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.15;
   text-transform: uppercase;
@@ -179,13 +179,13 @@ body {
 }
 
 .object-info-time strong {
-  font-size: 34px;
+  font-size: 38px;
   font-weight: 500;
   letter-spacing: -.045em;
 }
 
 .object-info-time span {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
