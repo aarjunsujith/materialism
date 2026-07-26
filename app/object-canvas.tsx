@@ -3,33 +3,22 @@
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
   WheelEvent as ReactWheelEvent,
 } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { OBJECTS, type CanvasObject } from "./object-data";
 
 const MIN_ZOOM = .1;
 const DEFAULT_ZOOM = 1;
 const MAX_ZOOM = 2.5;
+const VIEW_STORAGE_KEY = "materialism.canvas.view.v1";
+const TOOLTIP_WIDTH = 182;
+const TOOLTIP_HEIGHT = 112;
 
-const objects = [
-  { image: "/objects/trail-shoe.png", alt: "Black technical trail running shoe", name: "Nike ACG Zegama", brand: "Nike", days: 20, x: -470, y: -245, size: 215, rotate: -2 },
-  { image: "/objects/sony-alpha.png", alt: "Black Sony Alpha mirrorless camera", name: "Sony FX5", brand: "Sony", days: 552, x: -85, y: -305, size: 190, rotate: 1 },
-  { image: "/objects/playstation-5.png", alt: "White PlayStation 5 and controller", name: "PS5", brand: "Sony", days: 66, x: 350, y: -235, size: 185, rotate: -1 },
-  { image: "/objects/moonswatch.png", alt: "White Omega and Swatch Moonphase wristwatch", name: "MoonSwatch Omega", brand: "Omega", days: 174, x: -310, y: 25, size: 168, rotate: 2 },
-  { image: "/objects/tp-7.png", alt: "Black Teenage Engineering TP-7 field recorder", name: "TP-7 Black", brand: "Teenage Engineering", days: 180, x: 65, y: -35, size: 180, rotate: -1 },
-  { image: "/objects/bunny-iem.png", alt: "Transparent Bunny in-ear monitor", name: "TANCHJIM Bunny", brand: "Bunny", days: 4, x: 455, y: 75, size: 155, rotate: 2 },
-  { image: "/objects/ray-ban-meta.png", alt: "Transparent Ray-Ban Meta smart glasses", name: "Wayfarer (Gen 2)", brand: "Ray-Ban Meta", days: 55, x: -465, y: 315, size: 260, rotate: -2 },
-  { image: "/objects/action-camera.png", alt: "Black compact action camera", name: "DJI Osmo Action 6", brand: "DJI", days: 75, x: -35, y: 265, size: 178, rotate: 1 },
-  { image: "/objects/headphones.png", alt: "Silver over-ear headphones", name: "Headphone (1)", brand: "Nothing", days: 27, x: 355, y: 345, size: 205, rotate: -1 },
-  { image: "/objects/3d-printer.png", alt: "Bambu Lab 3D printer with multicolor filament system", name: "Bambu Lab H2D AMS Combo", brand: "Bambu Lab", days: 360, x: 585, y: -285, size: 215, rotate: 1 },
-  { image: "/objects/woven-band.png", alt: "Grey and orange woven wearable band", name: "Google Fitbit", brand: "Fitbit", days: 27, x: -580, y: 70, size: 155, rotate: -4 },
-  { image: "/objects/vr-headset.png", alt: "Transparent mixed-reality headset with black strap", name: "Bigscreen Beyond 2", brand: "Bigscreen", days: 123, x: -765, y: -235, size: 220, rotate: 3 },
-  { image: "/objects/ultrahuman-ring.png", alt: "Black Ultrahuman smart ring", name: "Diesel Ultrahuman Ring", brand: "Ultrahuman", days: 53, x: 750, y: 15, size: 145, rotate: -3 },
-  { image: "/objects/vision-pro.png", alt: "Apple Vision Pro spatial computer", name: "Apple Vision Pro", brand: "Apple", days: 444, x: -700, y: 475, size: 225, rotate: -2 },
-  { image: "/objects/marshall-speaker.png", alt: "Black Marshall wireless speaker", name: "Acton III", brand: "Marshall", days: 34, x: 710, y: 380, size: 205, rotate: 2 },
-];
-
+type Point = { x: number; y: number };
+type TooltipPosition = { left: number; top: number };
 type ObjectStyle = CSSProperties & {
   "--x": string;
   "--y": string;
@@ -37,25 +26,48 @@ type ObjectStyle = CSSProperties & {
   "--rotate": string;
 };
 
+const clamp = (value: number, minimum: number, maximum: number) =>
+  Math.min(maximum, Math.max(minimum, value));
+
+const distanceBetween = (first: Point, second: Point) =>
+  Math.hypot(second.x - first.x, second.y - first.y);
+
+const midpoint = (first: Point, second: Point): Point => ({
+  x: (first.x + second.x) / 2,
+  y: (first.y + second.y) / 2,
+});
+
 export function ObjectCanvas() {
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [viewport, setViewport] = useState({ width: 2400, height: 1600 });
   const [isDragging, setIsDragging] = useState(false);
   const [minimumFeedback, setMinimumFeedback] = useState(false);
-  const drag = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 });
+  const [activeObject, setActiveObject] = useState<CanvasObject | null>(null);
+  const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition>({ left: 12, top: 12 });
+
+  const canvasRef = useRef<HTMLElement | null>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
   const panRef = useRef(pan);
   const zoomRef = useRef(zoom);
+  const pointers = useRef(new Map<number, Point>());
+  const dragStart = useRef({ pointerX: 0, pointerY: 0, panX: 0, panY: 0 });
+  const lastPointer = useRef({ x: 0, y: 0, time: 0 });
+  const velocity = useRef<Point>({ x: 0, y: 0 });
+  const pinch = useRef<{ distance: number; center: Point } | null>(null);
+  const dragMoved = useRef(false);
+  const momentumFrame = useRef<number | null>(null);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hydrated = useRef(false);
 
-  useEffect(() => {
-    return () => {
-      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
-    };
-  }, []);
-
-  const updatePan = (nextPan: { x: number; y: number }) => {
+  const updatePan = (nextPan: Point) => {
     panRef.current = nextPan;
     setPan(nextPan);
+  };
+
+  const cancelMomentum = () => {
+    if (momentumFrame.current !== null) cancelAnimationFrame(momentumFrame.current);
+    momentumFrame.current = null;
   };
 
   const showMinimumFeedback = () => {
@@ -66,7 +78,7 @@ export function ObjectCanvas() {
 
   const zoomAroundPoint = (nextZoom: number, anchorX = 0, anchorY = 0) => {
     const currentZoom = zoomRef.current;
-    const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoom));
+    const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
     const currentPan = panRef.current;
     const worldX = (anchorX - currentPan.x) / currentZoom;
     const worldY = (anchorY - currentPan.y) / currentZoom;
@@ -80,46 +92,224 @@ export function ObjectCanvas() {
   };
 
   const resetView = () => {
+    cancelMomentum();
     updatePan({ x: 0, y: 0 });
     zoomRef.current = DEFAULT_ZOOM;
     setZoom(DEFAULT_ZOOM);
   };
 
-  const startDragging = (event: ReactPointerEvent<HTMLElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = {
-      pointerX: event.clientX,
-      pointerY: event.clientY,
-      panX: panRef.current.x,
-      panY: panRef.current.y,
+  const positionTooltip = (element = anchorRef.current) => {
+    if (!element) return;
+    if (!element.isConnected) {
+      anchorRef.current = null;
+      setActiveObject(null);
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    const padding = 10;
+    const gap = 4;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const centeredLeft = rect.left + rect.width / 2 - TOOLTIP_WIDTH / 2;
+    const left = clamp(centeredLeft, padding, viewportWidth - TOOLTIP_WIDTH - padding);
+    const fitsAbove = rect.top >= TOOLTIP_HEIGHT + gap + padding;
+    const preferredTop = fitsAbove
+      ? rect.top - TOOLTIP_HEIGHT - gap
+      : rect.bottom + gap;
+    const top = clamp(preferredTop, padding, viewportHeight - TOOLTIP_HEIGHT - padding);
+    setTooltipPosition({ left, top });
+  };
+
+  const showObjectInfo = (object: CanvasObject, element: HTMLElement) => {
+    anchorRef.current = element;
+    setActiveObject(object);
+    positionTooltip(element);
+  };
+
+  const hideObjectInfo = (id: string) => {
+    setActiveObject((current) => current?.id === id ? null : current);
+  };
+
+  const startMomentum = () => {
+    cancelMomentum();
+    const animate = () => {
+      velocity.current = {
+        x: velocity.current.x * .91,
+        y: velocity.current.y * .91,
+      };
+      if (Math.hypot(velocity.current.x, velocity.current.y) < .08) {
+        momentumFrame.current = null;
+        return;
+      }
+      updatePan({
+        x: panRef.current.x + velocity.current.x * 16,
+        y: panRef.current.y + velocity.current.y * 16,
+      });
+      momentumFrame.current = requestAnimationFrame(animate);
     };
-    setIsDragging(true);
+    momentumFrame.current = requestAnimationFrame(animate);
+  };
+
+  useEffect(() => {
+    const updateViewport = () => setViewport({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+
+    try {
+      const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
+      if (saved) {
+        const view = JSON.parse(saved) as { pan?: Point; zoom?: number };
+        if (
+          Number.isFinite(view.pan?.x) &&
+          Number.isFinite(view.pan?.y) &&
+          Number.isFinite(view.zoom)
+        ) {
+          const restoredPan = { x: view.pan!.x, y: view.pan!.y };
+          const restoredZoom = clamp(view.zoom!, MIN_ZOOM, MAX_ZOOM);
+          panRef.current = restoredPan;
+          zoomRef.current = restoredZoom;
+          setPan(restoredPan);
+          setZoom(restoredZoom);
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(VIEW_STORAGE_KEY);
+    }
+    hydrated.current = true;
+
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      cancelMomentum();
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    const saveTimer = setTimeout(() => {
+      try {
+        window.localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ pan, zoom }));
+      } catch {
+        // The canvas remains fully usable when browser storage is unavailable.
+      }
+    }, 160);
+    return () => clearTimeout(saveTimer);
+  }, [pan, zoom]);
+
+  useLayoutEffect(() => {
+    if (!activeObject) return;
+    const frame = requestAnimationFrame(() => positionTooltip());
+    return () => cancelAnimationFrame(frame);
+  }, [activeObject, pan, zoom, viewport]);
+
+  const startDragging = (event: ReactPointerEvent<HTMLElement>) => {
+    cancelMomentum();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    setActiveObject(null);
+    dragMoved.current = false;
+    velocity.current = { x: 0, y: 0 };
+
+    if (pointers.current.size === 1) {
+      dragStart.current = {
+        pointerX: event.clientX,
+        pointerY: event.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      };
+      lastPointer.current = { x: event.clientX, y: event.clientY, time: performance.now() };
+      setIsDragging(true);
+      return;
+    }
+
+    if (pointers.current.size === 2) {
+      const [first, second] = Array.from(pointers.current.values());
+      pinch.current = {
+        distance: distanceBetween(first, second),
+        center: midpoint(first, second),
+      };
+    }
   };
 
   const moveCanvas = (event: ReactPointerEvent<HTMLElement>) => {
-    if (!isDragging) return;
-    updatePan({
-      x: drag.current.panX + event.clientX - drag.current.pointerX,
-      y: drag.current.panY + event.clientY - drag.current.pointerY,
-    });
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.current.size >= 2) {
+      const [first, second] = Array.from(pointers.current.values());
+      const nextDistance = distanceBetween(first, second);
+      const nextCenter = midpoint(first, second);
+      if (pinch.current && pinch.current.distance > 0) {
+        updatePan({
+          x: panRef.current.x + nextCenter.x - pinch.current.center.x,
+          y: panRef.current.y + nextCenter.y - pinch.current.center.y,
+        });
+        const rect = event.currentTarget.getBoundingClientRect();
+        const anchorX = nextCenter.x - rect.left - rect.width / 2;
+        const anchorY = nextCenter.y - rect.top - rect.height / 2;
+        const nextZoom = zoomRef.current * nextDistance / pinch.current.distance;
+        if (nextZoom < MIN_ZOOM) showMinimumFeedback();
+        zoomAroundPoint(nextZoom, anchorX, anchorY);
+      }
+      pinch.current = { distance: nextDistance, center: nextCenter };
+      dragMoved.current = true;
+      return;
+    }
+
+    const nextPan = {
+      x: dragStart.current.panX + event.clientX - dragStart.current.pointerX,
+      y: dragStart.current.panY + event.clientY - dragStart.current.pointerY,
+    };
+    if (Math.hypot(nextPan.x - dragStart.current.panX, nextPan.y - dragStart.current.panY) > 4) {
+      dragMoved.current = true;
+    }
+    const now = performance.now();
+    const elapsed = Math.max(8, now - lastPointer.current.time);
+    velocity.current = {
+      x: (event.clientX - lastPointer.current.x) / elapsed,
+      y: (event.clientY - lastPointer.current.y) / elapsed,
+    };
+    lastPointer.current = { x: event.clientX, y: event.clientY, time: now };
+    updatePan(nextPan);
   };
 
-  const stopDragging = () => setIsDragging(false);
+  const stopDragging = (event: ReactPointerEvent<HTMLElement>) => {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size === 1) {
+      const remaining = Array.from(pointers.current.values())[0];
+      dragStart.current = {
+        pointerX: remaining.x,
+        pointerY: remaining.y,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      };
+      pinch.current = null;
+      return;
+    }
+    if (pointers.current.size === 0) {
+      pinch.current = null;
+      setIsDragging(false);
+      if (dragMoved.current) startMomentum();
+    }
+  };
 
   const zoomCanvas = (event: ReactWheelEvent<HTMLElement>) => {
     event.preventDefault();
+    cancelMomentum();
     const rect = event.currentTarget.getBoundingClientRect();
     const anchorX = event.clientX - rect.left - rect.width / 2;
     const anchorY = event.clientY - rect.top - rect.height / 2;
     const nextZoom = zoomRef.current * Math.exp(-event.deltaY * .0015);
-
     if (nextZoom < MIN_ZOOM) showMinimumFeedback();
     zoomAroundPoint(nextZoom, anchorX, anchorY);
   };
 
   const moveWithKeyboard = (event: ReactKeyboardEvent<HTMLElement>) => {
     const distance = event.shiftKey ? 120 : 48;
-    const moves: Record<string, { x: number; y: number }> = {
+    const moves: Record<string, Point> = {
       ArrowLeft: { x: distance, y: 0 },
       ArrowRight: { x: -distance, y: 0 },
       ArrowUp: { x: 0, y: distance },
@@ -131,13 +321,11 @@ export function ObjectCanvas() {
       resetView();
       return;
     }
-
     if (event.key === "+" || event.key === "=") {
       event.preventDefault();
       zoomAroundPoint(zoomRef.current * 1.15);
       return;
     }
-
     if (event.key === "-" || event.key === "_") {
       event.preventDefault();
       const nextZoom = zoomRef.current / 1.15;
@@ -149,16 +337,30 @@ export function ObjectCanvas() {
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    updatePan({
-      x: panRef.current.x + move.x,
-      y: panRef.current.y + move.y,
-    });
+    updatePan({ x: panRef.current.x + move.x, y: panRef.current.y + move.y });
   };
+
+  const selectObject = (object: CanvasObject, event: ReactMouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    if (!dragMoved.current) showObjectInfo(object, event.currentTarget);
+  };
+
+  const visibleObjects = OBJECTS.filter((object) => {
+    const margin = 420;
+    const screenX = object.x * zoom + pan.x;
+    const screenY = object.y * zoom + pan.y;
+    const radius = object.size * zoom / 2;
+    return (
+      Math.abs(screenX) <= viewport.width / 2 + radius + margin &&
+      Math.abs(screenY) <= viewport.height / 2 + radius + margin
+    );
+  });
 
   return (
     <main
+      ref={canvasRef}
       className={`object-canvas${isDragging ? " is-dragging" : ""}`}
-      aria-label="A pannable and zoomable collection of fifteen design objects"
+      aria-label={`A pannable and zoomable collection of ${OBJECTS.length} design objects`}
       tabIndex={0}
       onPointerDown={startDragging}
       onPointerMove={moveCanvas}
@@ -167,12 +369,13 @@ export function ObjectCanvas() {
       onWheel={zoomCanvas}
       onDoubleClick={resetView}
       onKeyDown={moveWithKeyboard}
+      onClick={() => setActiveObject(null)}
     >
       <div
         className="object-plane"
         style={{ transform: `translate(-50%, -50%) translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})` }}
       >
-        {objects.map((object, index) => {
+        {visibleObjects.map((object, index) => {
           const style: ObjectStyle = {
             "--x": `${object.x}px`,
             "--y": `${object.y}px`,
@@ -183,41 +386,56 @@ export function ObjectCanvas() {
             <figure
               className="object-tile"
               style={style}
-              key={object.image}
+              key={object.id}
               tabIndex={0}
               aria-label={`${object.name}, ${object.brand}, ${object.days} days`}
+              onPointerEnter={(event) => showObjectInfo(object, event.currentTarget)}
+              onPointerLeave={() => hideObjectInfo(object.id)}
+              onFocus={(event) => showObjectInfo(object, event.currentTarget)}
+              onBlur={() => hideObjectInfo(object.id)}
+              onClick={(event) => selectObject(object, event)}
             >
               <img
                 src={object.image}
                 alt={object.alt}
                 draggable={false}
-                loading={index > 5 ? "lazy" : "eager"}
+                loading={index > 4 ? "lazy" : "eager"}
                 decoding="async"
               />
-              <figcaption
-                className={`object-info ${object.y < -120 ? "is-below" : "is-above"}`}
-                aria-hidden="true"
-              >
-                <span className="object-info-name">{object.name}</span>
-                <span className="object-info-brand">{object.brand}</span>
-                <span className="object-info-time">
-                  <strong>{object.days}</strong>
-                  <span>days</span>
-                </span>
-              </figcaption>
             </figure>
           );
         })}
       </div>
-      <p className="canvas-hint" aria-hidden="true">drag to explore · scroll to zoom</p>
-      <div
+
+      {activeObject ? (
+        <aside
+          className="object-info is-visible"
+          style={{ left: tooltipPosition.left, top: tooltipPosition.top }}
+          aria-hidden="true"
+        >
+          <span className="object-info-name">{activeObject.name}</span>
+          <span className="object-info-brand">{activeObject.brand}</span>
+          <span className="object-info-time">
+            <strong>{activeObject.days}</strong>
+            <span>days</span>
+          </span>
+        </aside>
+      ) : null}
+
+      <p className="canvas-hint" aria-hidden="true">drag to explore · scroll or pinch to zoom</p>
+      <button
         className={`zoom-readout${minimumFeedback ? " is-minimum" : ""}`}
-        role="status"
-        aria-live="polite"
+        type="button"
+        aria-label={`Reset canvas view. Current zoom ${Math.round(zoom * 100)} percent`}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          resetView();
+        }}
       >
         <span>{Math.round(zoom * 100)}%</span>
         {minimumFeedback ? <span className="zoom-limit">minimum</span> : null}
-      </div>
+      </button>
     </main>
   );
 }
