@@ -9,10 +9,12 @@ export type CanvasObject = {
   y: number;
   size: number;
   rotate: number;
+  priceMinor?: number;
+  zIndex?: number;
 };
 
 export const OBJECTS: CanvasObject[] = [
-  { id: "nike-acg-zegama", image: "/objects/trail-shoe.png", alt: "Black technical trail running shoe", name: "Nike ACG Zegama", brand: "Nike", days: 20, x: -470, y: -245, size: 215, rotate: -2 },
+  { id: "nike-acg-zegama", image: "/objects/trail-shoe.png", alt: "Black technical trail running shoe", name: "Nike ACG Zegama", brand: "Nike", days: 20, priceMinor: 1599500, x: -470, y: -245, size: 215, rotate: -2 },
   { id: "sony-fx5", image: "/objects/sony-alpha.png", alt: "Black Sony Alpha mirrorless camera", name: "Sony FX5", brand: "Sony", days: 552, x: -85, y: -305, size: 190, rotate: 1 },
   { id: "sony-ps5", image: "/objects/playstation-5.png", alt: "White PlayStation 5 and controller", name: "PS5", brand: "Sony", days: 66, x: 350, y: -235, size: 185, rotate: -1 },
   { id: "omega-moonswatch", image: "/objects/moonswatch.png", alt: "White Omega and Swatch Moonphase wristwatch", name: "MoonSwatch Omega", brand: "Omega", days: 174, x: -310, y: 25, size: 168, rotate: 2 },
@@ -28,3 +30,5 @@ export const OBJECTS: CanvasObject[] = [
   { id: "apple-vision-pro", image: "/objects/vision-pro.png", alt: "Apple Vision Pro spatial computer", name: "Apple Vision Pro", brand: "Apple", days: 444, x: -700, y: 475, size: 225, rotate: -2 },
   { id: "marshall-acton3", image: "/objects/marshall-speaker.png", alt: "Black Marshall wireless speaker", name: "Acton III", brand: "Marshall", days: 34, x: 710, y: 380, size: 205, rotate: 2 },
 ];
+
+export const MONTHLY_WANTS_BUDGET_MINOR = 2_500_000;

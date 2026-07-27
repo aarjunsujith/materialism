@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Special_Gothic } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
+import { AuthProvider } from "./auth-provider";
+import { clerkConfigured } from "./lib/config";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -41,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} ${specialGothic.variable}`}>
-        {children}
+        <AuthProvider enabled={clerkConfigured}>{children}</AuthProvider>
       </body>
     </html>
   );
